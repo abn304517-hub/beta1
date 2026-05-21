@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SentinelX AI - Security Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            matte: '#0f0f11',
+            graphite: '#1a1a1d',
+            navy: '#0a192f',
+            neon: '#00f0ff',
+            tactical: '#00ff66',
+            alert: '#ff003c',
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="crt flex h-screen w-screen overflow-hidden text-gray-300">
+  <div class="scan-line"></div>
+  
+  <!-- SIDEBAR -->
+  <aside class="w-64 glass-panel border-r border-neon/20 flex flex-col h-full z-10">
+    <div class="p-6 border-b border-neon/20 flex items-center gap-3">
+      <i data-lucide="shield-alert" class="text-neon h-8 w-8 text-glow-blue"></i>
+      <div>
+        <h1 class="orbitron font-bold text-xl text-white tracking-wider">SENTINEL<span class="text-neon">X</span></h1>
+        <p class="text-[10px] text-neon tracking-widest uppercase">AI Tactical Core</p>
+      </div>
+    </div>
+    
+    <nav class="flex-1 overflow-y-auto py-4 flex flex-col gap-1">
+      <button class="nav-item active flex items-center gap-3 px-6 py-3 w-full text-left" data-target="overview">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+        <span class="font-semibold uppercase text-sm tracking-wide">Overview</span>
+      </button>
+      <button class="nav-item flex items-center gap-3 px-6 py-3 w-full text-left" data-target="surveillance">
+        <i data-lucide="cctv" class="w-5 h-5"></i>
+        <span class="font-semibold uppercase text-sm tracking-wide">Surveillance Grid</span>
+      </button>
+      <button class="nav-item flex items-center gap-3 px-6 py-3 w-full text-left" data-target="identity">
+        <i data-lucide="fingerprint" class="w-5 h-5"></i>
+        <span class="font-semibold uppercase text-sm tracking-wide">Identity Intel</span>
+      </button>
+      <button class="nav-item flex items-center gap-3 px-6 py-3 w-full text-left" data-target="tactical">
+        <i data-lucide="radar" class="w-5 h-5"></i>
+        <span class="font-semibold uppercase text-sm tracking-wide">Tactical Analysis</span>
+      </button>
+      <button class="nav-item flex items-center gap-3 px-6 py-3 w-full text-left" data-target="drone">
+        <i data-lucide="plane" class="w-5 h-5"></i>
+        <span class="font-semibold uppercase text-sm tracking-wide">Drone Control</span>
+      </button>
+    </nav>
+
+    <div class="p-4 border-t border-neon/20">
+      <div class="flex items-center gap-2 mb-2">
+        <div class="w-2 h-2 rounded-full bg-tactical text-glow-green shadow-[0_0_8px_#00ff66] animate-pulse"></div>
+        <span class="text-xs uppercase text-tactical tracking-widest font-bold">System Online</span>
+      </div>
+      <div class="text-[10px] text-gray-500 font-mono">v9.2.4 // ENCRYPTED NETWORK</div>
+    </div>
+  </aside>
+
+  <!-- MAIN AREA -->
+  <main class="flex-1 flex flex-col h-full relative z-0">
+    <!-- TOP NAVBAR -->
+    <header class="h-16 glass-panel border-b border-neon/20 flex items-center justify-between px-6 z-10 relative">
+      <div class="flex items-center gap-6">
+        <div class="flex flex-col">
+          <span class="text-[10px] uppercase text-gray-400 font-bold tracking-widest">Global Threat Level</span>
+          <div class="flex items-center gap-2">
+            <span class="text-alert font-bold text-lg text-glow-red" id="threat-level">ELEVATED (74%)</span>
+            <div class="w-24 h-1.5 bg-gray-800 rounded overflow-hidden">
+              <div class="h-full bg-alert w-[74%] alert-pulse"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="flex items-center gap-6">
+        <div class="flex flex-col text-right font-mono">
+          <span id="current-date" class="text-xs text-neon"></span>
+          <span id="current-time" class="text-sm font-bold text-white tracking-widest"></span>
+        </div>
+        
+        <button class="relative p-2 text-gray-400 hover:text-white transition">
+          <i data-lucide="bell" class="w-6 h-6"></i>
+          <span class="absolute top-1 right-1 w-2.5 h-2.5 bg-alert rounded-full animate-ping"></span>
+          <span class="absolute top-1 right-1 w-2.5 h-2.5 bg-alert rounded-full"></span>
+        </button>
+
+        <div class="flex items-center gap-3 pl-6 border-l border-neon/20">
+          <div class="text-right hidden md:block">
+            <div class="text-sm font-bold text-white">Cmdr. O. Walker</div>
+            <div class="text-[10px] text-neon uppercase tracking-widest">Clearance Level 5</div>
+          </div>
+          <div class="w-10 h-10 rounded bg-navy border border-neon flex items-center justify-center">
+            <i data-lucide="user" class="w-6 h-6 text-neon"></i>
+          </div>
+        </div>
+      </div>
+      
+      <div class="absolute bottom-0 left-0 w-full h-[1px] bg-neon shadow-[0_0_10px_#00f0ff]">
+        <div class="w-32 h-full bg-white blur-[2px] animate-[slide_2s_ease-in-out_infinite_alternate]"></div>
+      </div>
+    </header>
+
+    <!-- CONTENT VIEWS -->
+    <div class="flex-1 overflow-hidden relative">
+      
+      <!-- OVERVIEW SECTION -->
+      <section id="view-overview" class="view-section active flex-col md:flex-row h-full w-full p-6 gap-6 overflow-y-auto">
+        <!-- 3D Globe Container -->
+        <div class="flex-1 glass-panel rounded-lg relative overflow-hidden border border-neon/30 cam-frame">
+          <div class="absolute top-4 left-4 z-10 pointer-events-none">
+            <div class="flex items-center gap-2 text-neon mb-1">
+              <i data-lucide="globe" class="w-4 h-4"></i>
+              <span class="text-sm font-bold uppercase tracking-widest">Global Activity Grid</span>
+            </div>
+            <div class="text-[10px] font-mono text-gray-400">GEO-SPATIAL SCAN ACTIVE</div>
+          </div>
+          <div id="globe-container" class="w-full h-full cursor-move"></div>
+          
+          <div class="absolute bottom-4 right-4 z-10 flex flex-col gap-2">
+             <div class="bg-black/80 border border-alert px-3 py-1 rounded flex items-center gap-2">
+               <div class="w-2 h-2 rounded-full bg-alert animate-pulse"></div>
+               <span class="text-xs font-mono text-alert">High Risk Zone</span>
+             </div>
+             <div class="bg-black/80 border border-tactical px-3 py-1 rounded flex items-center gap-2">
+               <div class="w-2 h-2 rounded-full bg-tactical shadow-[0_0_5px_#00ff66]"></div>
+               <span class="text-xs font-mono text-tactical">Surveillance Active</span>
+             </div>
+          </div>
+        </div>
+
+        <!-- Activity Overview Panel -->
+        <div class="w-full md:w-96 flex flex-col gap-6">
+          <div class="glass-panel rounded-lg p-4 border border-neon/30 flex-1 flex flex-col">
+            <h2 class="text-neon font-bold uppercase tracking-widest border-b border-neon/20 pb-2 mb-4 flex items-center justify-between">
+              <span>National Activity</span>
+              <i data-lucide="activity" class="w-4 h-4"></i>
+            </h2>
+            
+            <div class="grid grid-cols-2 gap-4 mb-6">
+              <div class="bg-black/40 border border-gray-800 p-3 rounded">
+                <div class="text-[10px] text-gray-400 uppercase tracking-wider mb-1">Active Drones</div>
+                <div class="text-2xl font-bold text-white orbitron">24</div>
+              </div>
+              <div class="bg-black/40 border border-alert/30 p-3 rounded alert-pulse">
+                <div class="text-[10px] text-alert uppercase tracking-wider mb-1 text-glow-red">Emergency Incidents</div>
+                <div class="text-2xl font-bold text-alert orbitron">3</div>
+              </div>
+              <div class="bg-black/40 border border-gray-800 p-3 rounded">
+                <div class="text-[10px] text-gray-400 uppercase tracking-wider mb-1">Live Feeds</div>
+                <div class="text-2xl font-bold text-white orbitron">1,042</div>
+              </div>
+              <div class="bg-black/40 border border-tactical/50 p-3 rounded">
+                <div class="text-[10px] text-tactical uppercase tracking-wider mb-1">Verified IDs</div>
+                <div class="text-2xl font-bold text-tactical orbitron">48.2K</div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-4 flex-1 overflow-hidden">
+              <div class="flex-1 flex flex-col overflow-hidden min-h-[120px]">
+                <h3 class="text-[10px] text-alert uppercase tracking-widest mb-2 font-bold flex items-center gap-2 border-b border-alert/30 pb-1">
+                  <i data-lucide="siren" class="w-3 h-3 text-glow-red"></i> High Risk Threats (Visual Algorithm)
+                </h3>
+                <div class="flex-1 overflow-y-auto pr-2 flex flex-col gap-2" id="alert-feed-high">
+                  <!-- Injected by JS -->
+                </div>
+              </div>
+              <div class="flex-1 flex flex-col overflow-hidden min-h-[120px]">
+                <h3 class="text-[10px] text-neon uppercase tracking-widest mb-2 font-bold flex items-center gap-2 border-b border-neon/30 pb-1">
+                  <i data-lucide="radio" class="w-3 h-3"></i> Normal Analysis (Environmental / ID)
+                </h3>
+                <div class="flex-1 overflow-y-auto pr-2 flex flex-col gap-2" id="alert-feed-normal">
+                  <!-- Injected by JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SURVEILLANCE GRID SECTION -->
+      <section id="view-surveillance" class="view-section flex-col h-full w-full p-6 gap-4">
+        <div class="flex justify-between items-end mb-2">
+          <div>
+            <h2 class="text-2xl font-bold text-white uppercase tracking-widest flex items-center gap-3">
+              <i data-lucide="cctv" class="text-neon"></i>
+              Surveillance Grid
+            </h2>
+            <p class="text-gray-400 text-sm font-mono">NATIONAL CAMERA MULTIPLEX // NIGERIA</p>
+          </div>
+          <div class="flex gap-3">
+            <button class="cyber-button px-4 py-2 text-xs font-bold uppercase tracking-widest rounded flex items-center gap-2">
+              <i data-lucide="filter" class="w-4 h-4"></i> Filter
+            </button>
+            <button class="cyber-button px-4 py-2 text-xs font-bold uppercase tracking-widest rounded flex items-center gap-2 border-alert text-alert hover:bg-alert/20 hover:shadow-[0_0_15px_#ff003c]">
+              <i data-lucide="maximize" class="w-4 h-4"></i> Scan All
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col xl:flex-row gap-4 flex-1 min-h-0">
+          <!-- Nigeria Map -->
+          <div class="w-full xl:w-1/3 glass-panel rounded-lg border border-neon/30 p-2 relative cam-frame flex flex-col min-h-[300px]">
+            <div class="absolute top-4 left-4 z-[400] flex items-center gap-2 bg-black/80 border border-neon/50 px-2 py-1 rounded text-xs font-mono">
+              <i data-lucide="map-pin" class="w-3 h-3 text-neon"></i>
+              <span class="text-neon">Live Node Map</span>
+            </div>
+            <div id="surveillance-map" class="flex-1 rounded z-0 w-full h-full bg-black"></div>
+          </div>
+          
+          <!-- Camera Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 flex-1 overflow-y-auto pr-2" id="camera-grid">
+            <!-- Injected by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- IDENTITY INTELLIGENCE SECTION -->
+      <section id="view-identity" class="view-section h-full w-full p-6 gap-6">
+        <div class="flex flex-col md:flex-row gap-6 w-full h-full">
+          <!-- Scan Panel -->
+          <div class="w-full md:w-1/3 glass-panel rounded-lg border border-neon/30 p-6 flex flex-col items-center">
+            <h3 class="w-full text-left text-neon font-bold uppercase tracking-widest border-b border-neon/20 pb-2 mb-6">Biometric Scan</h3>
+            
+            <div class="relative w-48 h-64 border border-neon cam-frame bg-navy/50 overflow-hidden flex items-center justify-center mb-6">
+              <i data-lucide="user" class="w-32 h-32 text-neon/30"></i>
+              <!-- Scanning animation -->
+              <div class="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-transparent via-neon/20 to-transparent translate-y-[-100%] animate-[scanline_2s_linear_infinite]"></div>
+              <!-- Mock face grid overlay -->
+              <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCI+CjxyZWN0IHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDBmMGZmIiBzdHJva2Utb3BhY2l0eT0iMC4xIiBzdHJva2Utd2lkdGg9IjEiLz4KPC9zdmc+')] pointer-events-none mix-blend-screen opacity-50"></div>
+            </div>
+
+            <div class="w-full space-y-4 font-mono text-sm">
+              <div class="flex justify-between border-b border-gray-800 pb-1">
+                <span class="text-gray-500">Subject Status:</span>
+                <span class="text-alert font-bold">UNVERIFIED</span>
+              </div>
+              <div class="flex justify-between border-b border-gray-800 pb-1">
+                <span class="text-gray-500">Confidence:</span>
+                <span class="text-neon">87.4%</span>
+              </div>
+              <div class="flex justify-between border-b border-gray-800 pb-1">
+                <span class="text-gray-500">Threat Risk:</span>
+                <span class="text-alert">HIGH (8.5/10)</span>
+              </div>
+            </div>
+
+            <button class="cyber-button w-full mt-6 py-3 font-bold uppercase tracking-widest rounded flex justify-center items-center gap-2">
+              <i data-lucide="scan-line" class="w-5 h-5"></i> Initiate Deep Scan
+            </button>
+          </div>
+
+          <!-- Data Panel -->
+          <div class="flex-1 flex flex-col gap-4 min-h-0">
+             
+             <!-- Basic Info & Chart Row -->
+             <div class="flex flex-col xl:flex-row gap-4 h-1/2">
+                <!-- Info Card -->
+                <div class="flex-1 glass-panel rounded-lg border border-neon/30 p-6 overflow-y-auto">
+                   <h3 class="text-neon font-bold uppercase tracking-widest border-b border-neon/20 pb-2 mb-4">NIN Identity Record</h3>
+                   <div class="space-y-3 font-mono text-xs text-gray-300">
+                      <div class="flex justify-between border-b border-gray-800 pb-1"><span class="text-gray-500 font-bold">NIN:</span> <span class="text-white font-bold">8934 7129 0041 22</span></div>
+                      <div class="flex justify-between border-b border-gray-800 pb-1"><span class="text-gray-500 font-bold">Full Name:</span> <span class="text-white">Adeyemi, Tunde Babatunde</span></div>
+                      <div class="flex justify-between border-b border-gray-800 pb-1"><span class="text-gray-500 font-bold">Family Name:</span> <span class="text-white">Adeyemi</span></div>
+                      <div class="flex justify-between border-b border-gray-800 pb-1"><span class="text-gray-500 font-bold">DOB:</span> <span class="text-white">14-08-1992</span></div>
+                      <div class="flex justify-between border-b border-gray-800 pb-1"><span class="text-gray-500 font-bold">State of Origin:</span> <span class="text-white">Lagos State</span></div>
+                      <div class="flex justify-between border-b border-gray-800 pb-1"><span class="text-gray-500 font-bold">LGA:</span> <span class="text-white">Ikeja</span></div>
+                      <div class="flex justify-between border-b border-gray-800 pb-1"><span class="text-gray-500 font-bold">Registered Address:</span> <span class="text-white text-right">42 Awolowo Way,<br>Ikeja, Lagos</span></div>
+                      <div class="flex justify-between border-b border-gray-800 pb-1"><span class="text-gray-500 font-bold">Occupation:</span> <span class="text-white">Logistics Coordinator</span></div>
+                   </div>
+                </div>
+
+            <!-- Radar Chart & Behavioral Profile -->
+            <div class="w-full xl:w-1/2 glass-panel rounded-lg border border-neon/30 p-4 flex flex-col">
+               <h4 class="text-xs text-neon uppercase mb-2 font-bold border-b border-neon/20 pb-2">Advanced Behavioral Profile</h4>
+               <div class="flex flex-col lg:flex-row gap-4 flex-1 min-h-0">
+                  <div class="w-full lg:w-1/2 relative bg-black/30 rounded border border-gray-800 p-2 flex items-center justify-center">
+                     <canvas id="identity-chart"></canvas>
+                  </div>
+                  <div class="w-full lg:w-1/2 font-mono text-[10px] xl:text-xs space-y-3 text-gray-300 overflow-y-auto pr-2">
+                     <div class="border-l-2 border-neon pl-2">
+                       <span class="text-gray-500 font-bold block mb-1">Frequent Locations:</span>
+                       Industrial Zone 4, Ikeja Terminal
+                     </div>
+                     <div class="border-l-2 border-alert pl-2">
+                       <span class="text-gray-500 font-bold block mb-1">Anomaly Score:</span>
+                       <span class="text-alert font-bold">84% - Unusual Schedule Deviation</span>
+                     </div>
+                     <div class="border-l-2 border-neon pl-2">
+                       <span class="text-gray-500 font-bold block mb-1">Movement Pattern:</span>
+                       Repeated perimeter loitering (3 days)
+                     </div>
+                     <div class="border-l-2 border-tactical pl-2">
+                       <span class="text-gray-500 font-bold block mb-1">Prior Incidents:</span>
+                       Flagged: Unauthorized access attempt (2025)
+                     </div>
+                  </div>
+               </div>
+            </div>
+             </div>
+
+             <!-- Movement Tracking -->
+             <div class="glass-panel rounded-lg border border-neon/30 p-4 flex-1 flex flex-col min-h-[250px]">
+                <h3 class="text-neon font-bold uppercase tracking-widest border-b border-neon/20 pb-2 mb-4 flex items-center gap-2">
+                  <i data-lucide="map" class="w-4 h-4"></i> Movement & Location History
+                </h3>
+                <div class="flex flex-col lg:flex-row gap-4 flex-1 min-h-0">
+                  <div class="w-full lg:w-1/3 overflow-y-auto pr-2 space-y-3">
+                     <div class="border-l-2 border-alert pl-3 bg-alert/5 p-2 rounded-r">
+                        <div class="text-xs font-bold text-alert">23:14 - CURRENT LOCATION</div>
+                        <div class="text-[10px] text-gray-400 font-mono">Sector 7, Checkpoint B</div>
+                        <div class="text-[10px] text-gray-500 font-mono">Flagged: Unverified access attempt</div>
+                     </div>
+                     <div class="border-l-2 border-tactical pl-3 p-2">
+                        <div class="text-xs font-bold text-white">21:05 - TRANSIT</div>
+                        <div class="text-[10px] text-gray-400 font-mono">Industrial Zone 4</div>
+                        <div class="text-[10px] text-gray-500 font-mono">Captured by CAM-1042</div>
+                     </div>
+                     <div class="border-l-2 border-gray-600 pl-3 p-2 opacity-70">
+                        <div class="text-xs font-bold text-white">14:32 - STATIONARY</div>
+                        <div class="text-[10px] text-gray-400 font-mono">Central Station Terminal</div>
+                        <div class="text-[10px] text-gray-500 font-mono">Duration: 45 mins</div>
+                     </div>
+                     <div class="border-l-2 border-gray-600 pl-3 p-2 opacity-50">
+                        <div class="text-xs font-bold text-white">08:15 - RESIDENCE DEPARTURE</div>
+                        <div class="text-[10px] text-gray-400 font-mono">42 Awolowo Way, Ikeja</div>
+                     </div>
+                  </div>
+                  
+                  <div class="flex-1 relative cam-frame rounded border border-neon/30 overflow-hidden">
+                     <div class="absolute top-2 left-2 z-[400] bg-black/80 px-2 py-1 border border-neon text-[10px] font-mono text-neon rounded">
+                        GPS TRACKING ACTIVE
+                     </div>
+                     <div id="identity-map" class="w-full h-full bg-black z-0"></div>
+                  </div>
+                </div>
+             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TACTICAL ANALYSIS SECTION -->
+      <section id="view-tactical" class="view-section h-full w-full p-6 gap-4 flex-col overflow-y-auto">
+        <h2 class="text-2xl font-bold text-white uppercase tracking-widest flex items-center gap-3 mb-2">
+          <i data-lucide="brain-circuit" class="text-neon"></i>
+          AI Tactical Intelligence & Decision Support
+        </h2>
+
+        <!-- CAM-1000 Live Feed Container (Hidden by default, triggered from Surveillance Map) -->
+        <div id="tactical-live-feed-container" class="hidden shrink-0 glass-panel rounded-lg border border-alert/50 p-4 flex flex-col md:flex-row gap-6 mb-2 shadow-[0_0_20px_rgba(255,0,60,0.15)] animate-[fadeIn_0.5s_ease-out]">
+           <div class="relative w-full md:w-1/3 h-48 bg-black rounded overflow-hidden cam-frame border border-alert">
+             <video id="tactical-webcam-feed" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover saturate-0 hue-rotate-[320deg] mix-blend-screen opacity-90"></video>
+             <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPjxyZWN0IHdpZHRoPSI0IiBoZWlnaHQ9IjQiIGZpbGw9InJnYmEoMCwgMCwgMCwgMC4zKSIvPjwvc3ZnPg==')] pointer-events-none mix-blend-overlay"></div>
+             
+             <!-- Crosshair -->
+             <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-16 h-16 border border-alert/50 rounded-full flex items-center justify-center pointer-events-none">
+               <div class="w-1 h-2 bg-alert absolute top-0"></div>
+               <div class="w-1 h-2 bg-alert absolute bottom-0"></div>
+               <div class="w-2 h-1 bg-alert absolute left-0"></div>
+               <div class="w-2 h-1 bg-alert absolute right-0"></div>
+               <div class="w-1 h-1 bg-alert rounded-full shadow-[0_0_8px_#ff003c] animate-ping"></div>
+             </div>
+
+             <div class="absolute top-2 right-2 bg-alert/20 border border-alert px-2 py-0.5 rounded text-[8px] text-alert font-bold animate-pulse">
+                TARGET ACQUIRED
+             </div>
+             <div class="absolute bottom-1 right-2 text-[8px] font-mono text-white/50">CAM-1000 // SEC-7</div>
+           </div>
+           
+           <div class="flex-1 flex flex-col justify-center">
+             <h3 class="text-alert font-bold uppercase tracking-widest mb-2 flex items-center gap-2 border-b border-alert/20 pb-2">
+               <i data-lucide="scan" class="w-5 h-5 text-glow-red animate-pulse"></i> Live Behavioral Analysis (Gemini Vision Prep)
+             </h3>
+             <div class="space-y-2 text-[10px] font-mono text-gray-300 mt-2">
+                <p class="text-xs text-gray-400">Stream diverted from CAM-1000. Initiating real-time frame extraction for Gemini multimodal analysis...</p>
+                <div class="flex items-center gap-2 text-neon"><i data-lucide="check-circle" class="w-3 h-3"></i> <span>Posture: Aggressive/Defensive detected</span></div>
+                <div class="flex items-center gap-2 text-alert"><i data-lucide="alert-triangle" class="w-3 h-3"></i> <span>Object: Unknown item in hand (Scanning)</span></div>
+                <div class="flex items-center gap-2 text-tactical"><i data-lucide="activity" class="w-3 h-3"></i> <span>Movement: Erratic pacing (92% anomaly score)</span></div>
+             </div>
+             
+             <button class="mt-4 cyber-button text-[10px] py-2 px-4 rounded font-bold uppercase border-alert text-alert hover:bg-alert/20 self-start flex items-center gap-2">
+               <i data-lucide="cpu" class="w-4 h-4"></i> Run Full Gemini Analysis
+             </button>
+           </div>
+        </div>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 flex-1 min-h-0">
+          
+          <!-- Column 1: Multi-Sensor Feeds & Detections -->
+          <div class="glass-panel rounded-lg border border-neon/30 p-4 flex flex-col gap-4 overflow-y-auto">
+            <h3 class="text-xs text-neon uppercase tracking-widest font-bold border-b border-neon/20 pb-2">Multi-Sensor Feed Analysis</h3>
+            
+            <div class="space-y-3 font-mono text-[10px] xl:text-xs text-gray-300">
+               <div class="bg-black/50 p-2 rounded border border-gray-800">
+                  <div class="flex justify-between text-alert font-bold mb-1"><span class="flex items-center gap-2"><i data-lucide="radio" class="w-3 h-3"></i> Motion & Audio</span><span class="animate-pulse">CRITICAL</span></div>
+                  <div class="pl-5 text-gray-400 mb-1">- Audio Anomaly: Gunshot signature detected (94% match)</div>
+                  <div class="pl-5 text-gray-400">- Motion Sensor: Perimeter Sector 4 breached</div>
+               </div>
+               
+               <div class="bg-black/50 p-2 rounded border border-gray-800">
+                  <div class="flex justify-between text-tactical font-bold mb-1"><span class="flex items-center gap-2"><i data-lucide="scan" class="w-3 h-3"></i> Behavioral Detection</span><span>ACTIVE</span></div>
+                  <div class="pl-5 text-gray-400 mb-1">- Abnormal Crowd Behavior: Dispersal pattern</div>
+                  <div class="pl-5 text-gray-400 mb-1">- Directional Intent: Rapid movement North-East</div>
+                  <div class="pl-5 text-gray-400">- Body Posture: Defensive/Concealed hands</div>
+               </div>
+
+               <div class="bg-black/50 p-2 rounded border border-gray-800">
+                  <div class="flex justify-between text-neon font-bold mb-1"><span class="flex items-center gap-2"><i data-lucide="target" class="w-3 h-3"></i> Object Recognition</span><span>SCANNING</span></div>
+                  <div class="pl-5 text-gray-400 mb-1">- Weapon Probability: 88% (Concealed object)</div>
+                  <div class="pl-5 text-gray-400 mb-1">- Abandoned Object: Unattended bag (Platform 3)</div>
+                  <div class="pl-5 text-gray-400">- Loitering Detection: Subject stationary 42 mins</div>
+               </div>
+               
+               <div class="bg-black/50 p-2 rounded border border-gray-800">
+                  <div class="flex justify-between text-gray-300 font-bold mb-1"><span class="flex items-center gap-2"><i data-lucide="database" class="w-3 h-3"></i> Access Control Logs</span><span>SYNCED</span></div>
+                  <div class="pl-5 text-gray-400">- Log ID 8492: Biometric failure at Gate Alpha</div>
+               </div>
+            </div>
+          </div>
+
+          <!-- Column 2: Threat Prediction Model & Decision Support -->
+          <div class="glass-panel rounded-lg border border-neon/30 p-4 flex flex-col gap-4">
+            <h3 class="text-xs text-neon uppercase tracking-widest font-bold border-b border-neon/20 pb-2">Predictive Analytics Model</h3>
+            <div class="h-48 relative bg-black/30 rounded border border-gray-800 p-2">
+              <canvas id="tactical-chart-1"></canvas>
+            </div>
+            
+            <h3 class="text-xs text-neon uppercase tracking-widest font-bold border-b border-neon/20 pb-2 mt-2">AI Decision Support Recommendations</h3>
+            <div class="flex-1 space-y-3 overflow-y-auto font-mono text-[10px] xl:text-xs">
+               <div class="bg-alert/10 border border-alert/50 p-3 rounded text-gray-300 shadow-[0_0_10px_rgba(255,0,60,0.1)]">
+                 <span class="text-alert font-bold block mb-2 text-sm">IMMEDIATE ACTION SUGGESTED</span>
+                 <ul class="list-disc pl-4 space-y-1">
+                   <li>Initiate lockdown protocols for Sector 4.</li>
+                   <li>Establish evacuation zones in Sector 5.</li>
+                 </ul>
+               </div>
+               <div class="bg-tactical/10 border border-tactical/50 p-3 rounded text-gray-300">
+                 <span class="text-tactical font-bold block mb-2 text-sm">DEPLOYMENT & ROUTING</span>
+                 <ul class="list-disc pl-4 space-y-1">
+                   <li>Deploy ground units via interception route Alpha.</li>
+                   <li>Coordinate multiple drones for thermal scans.</li>
+                   <li>Follow detected target signature ID-774.</li>
+                 </ul>
+               </div>
+            </div>
+          </div>
+
+          <!-- Column 3: AI Tactical Logs -->
+          <div class="glass-panel rounded-lg border border-neon/30 p-4 flex flex-col gap-4">
+            <h3 class="text-xs text-neon uppercase tracking-widest font-bold border-b border-neon/20 pb-2">Real-Time System Logs</h3>
+            <div class="flex-1 bg-black/50 border border-gray-800 rounded p-3 font-mono text-[10px] overflow-y-auto space-y-3" id="tactical-logs">
+              <!-- Injected by JS -->
+            </div>
+          </div>
+          
+        </div>
+      </section>
+
+      <!-- DRONE CONTROL SECTION -->
+      <section id="view-drone" class="view-section h-full w-full p-6 gap-6 flex-col">
+        <h2 class="text-2xl font-bold text-white uppercase tracking-widest flex items-center gap-3">
+          <i data-lucide="plane" class="text-neon"></i>
+          Tactical Drone Command
+        </h2>
+        
+        <div class="flex flex-col lg:flex-row gap-6 flex-1 min-h-0">
+          
+          <!-- Tactical Map & Routing -->
+          <div class="w-full lg:w-1/3 flex flex-col gap-4">
+            <!-- Deployment Panel -->
+            <div class="glass-panel rounded-lg border border-neon/30 p-4">
+              <h3 class="text-xs text-neon uppercase tracking-widest mb-4 font-bold border-b border-neon/20 pb-2 flex items-center gap-2">
+                <i data-lucide="crosshair" class="w-4 h-4"></i> Coordinate Routing
+              </h3>
+              <div class="space-y-3">
+                <div class="text-xs text-gray-400 font-mono">Enter Postal Code or Region (e.g., 100001, Lagos, Abuja):</div>
+                <div class="flex gap-2">
+                  <input type="text" id="drone-location-input" class="flex-1 bg-black/50 border border-gray-700 text-white rounded px-3 py-2 text-xs focus:outline-none focus:border-tactical font-mono placeholder-gray-600" placeholder="Target Postal Code / City">
+                  <button id="btn-deploy-drone" class="cyber-button px-4 py-2 text-xs font-bold uppercase tracking-widest rounded text-tactical border-tactical hover:bg-tactical/20 hover:shadow-[0_0_15px_#00ff66]">
+                    Deploy
+                  </button>
+                </div>
+                <div class="text-[10px] font-mono text-gray-500" id="drone-routing-status">STATUS: STANDBY</div>
+              </div>
+            </div>
+
+            <!-- Drone Map -->
+            <div class="flex-1 glass-panel rounded-lg border border-neon/30 p-2 relative cam-frame min-h-[250px]">
+               <div class="absolute top-4 left-4 z-[400] flex items-center gap-2 bg-black/80 border border-neon/50 px-2 py-1 rounded text-xs font-mono">
+                 <i data-lucide="navigation" class="w-3 h-3 text-neon"></i>
+                 <span class="text-neon">Flight Path Grid</span>
+               </div>
+               <div id="drone-map" class="w-full h-full rounded z-0 bg-black"></div>
+            </div>
+          </div>
+
+          <!-- Main Feed & Telemetry -->
+          <div class="flex-1 flex flex-col xl:flex-row gap-4">
+            <div class="flex-1 glass-panel rounded-lg border border-tactical/50 p-2 relative cam-frame flex flex-col">
+              <div class="absolute top-4 left-4 z-10 flex gap-4 text-xs font-mono">
+                 <span class="bg-black/60 px-2 py-1 text-tactical border border-tactical flex items-center gap-2">
+                   <div class="w-2 h-2 bg-tactical rounded-full shadow-[0_0_5px_#00ff66] animate-pulse"></div>
+                   DRN-ALPHA-01 LIVE
+                 </span>
+                 <span class="bg-black/60 px-2 py-1 text-white border border-gray-600" id="drone-alt-display">ALT: 45,000 FT</span>
+              </div>
+              
+              <!-- Drone Video Placeholder -->
+              <div class="flex-1 bg-[url('https://images.unsplash.com/photo-1506501139174-099022df5260?auto=format&fit=crop&q=80&w=1000')] bg-cover bg-center relative overflow-hidden saturate-0 hue-rotate-180 contrast-125 rounded">
+                <div class="absolute inset-0 bg-tactical/10 mix-blend-overlay"></div>
+                
+                <!-- Crosshair UI -->
+                <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-32 h-32 border border-tactical/50 rounded-full flex items-center justify-center pointer-events-none">
+                  <div class="w-1 h-4 bg-tactical absolute top-0"></div>
+                  <div class="w-1 h-4 bg-tactical absolute bottom-0"></div>
+                  <div class="w-4 h-1 bg-tactical absolute left-0"></div>
+                  <div class="w-4 h-1 bg-tactical absolute right-0"></div>
+                  <div class="w-1 h-1 bg-tactical rounded-full shadow-[0_0_8px_#00ff66] animate-ping"></div>
+                </div>
+
+                <!-- Target Lock Box -->
+                <div class="absolute top-1/3 left-1/4 w-24 h-24 border-2 border-alert bounding-box">
+                  <div class="absolute -top-6 left-0 bg-alert text-white text-[10px] px-1 font-mono font-bold">TARGET LOCKED</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="w-full xl:w-64 flex flex-col gap-4">
+               <div class="glass-panel rounded-lg border border-neon/30 p-4">
+                  <h3 class="text-xs text-neon uppercase tracking-widest mb-4 font-bold border-b border-neon/20 pb-2">Telemetry</h3>
+                  <div class="space-y-3 font-mono text-sm">
+                    <div class="flex justify-between items-center">
+                      <span class="text-gray-500">Battery</span>
+                      <div class="w-24 bg-gray-800 h-2 rounded overflow-hidden"><div class="bg-tactical h-full w-[82%]"></div></div>
+                    </div>
+                    <div class="flex justify-between items-center">
+                      <span class="text-gray-500">Signal</span>
+                      <div class="w-24 bg-gray-800 h-2 rounded overflow-hidden"><div class="bg-neon h-full w-[95%]"></div></div>
+                    </div>
+                    <div class="flex justify-between items-center">
+                      <span class="text-gray-500">Speed</span>
+                      <span class="text-white" id="drone-speed-display">142 kph</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                      <span class="text-gray-500">Status</span>
+                      <span class="text-tactical" id="drone-status-display">PATROL MODE</span>
+                    </div>
+                  </div>
+               </div>
+
+               <div class="glass-panel rounded-lg border border-neon/30 p-4 flex-1">
+                 <h3 class="text-xs text-neon uppercase tracking-widest mb-4 font-bold border-b border-neon/20 pb-2">Commands</h3>
+                 <div class="grid grid-cols-1 gap-3">
+                   <button class="cyber-button py-2 text-xs font-bold uppercase rounded text-center">Track Subject</button>
+                   <button class="cyber-button py-2 text-xs font-bold uppercase rounded text-center">Area Scan</button>
+                   <button class="cyber-button py-2 text-xs font-bold uppercase rounded text-center">Thermal Vision</button>
+                   <button class="cyber-button py-2 text-xs font-bold uppercase rounded text-center border-alert text-alert hover:shadow-[0_0_15px_#ff003c]">Return to Base</button>
+                 </div>
+               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      
+    </div>
+
+  </main>
+
+  <!-- SENTINEL CORE AI CHATBOT OVERLAY -->
+  <div class="fixed bottom-6 right-6 w-80 glass-panel border border-neon/50 rounded-lg flex flex-col z-50 shadow-[0_0_20px_rgba(0,240,255,0.2)]" id="chat-widget">
+    <div class="bg-navy/80 p-3 flex justify-between items-center border-b border-neon/30 rounded-t-lg cursor-pointer hover:bg-navy transition" id="chat-header">
+      <div class="flex items-center gap-2">
+        <i data-lucide="cpu" class="w-5 h-5 text-neon"></i>
+        <span class="font-bold text-sm orbitron text-white">SENTINEL CORE</span>
+      </div>
+      <button id="chat-toggle" class="text-gray-400 hover:text-white transition">
+        <i data-lucide="chevron-down" class="w-4 h-4 transition-transform duration-300"></i>
+      </button>
+    </div>
+    
+    <div class="h-0 flex flex-col bg-black/60 backdrop-blur-md rounded-b-lg overflow-hidden transition-all duration-300" id="chat-body">
+      <div class="flex-1 overflow-y-auto p-4 space-y-4 text-xs font-mono" id="chat-messages">
+        <!-- Messages -->
+        <div class="bg-navy/40 border border-neon/30 p-2 rounded rounded-tl-none w-[85%]">
+          <span class="text-neon block mb-1">SYSTEM:</span>
+          Sentinel Core AI initialized. Awaiting tactical commands.
+        </div>
+      </div>
+      <div class="p-3 border-t border-gray-800">
+        <div class="relative flex items-center">
+          <input type="text" id="chat-input" class="w-full bg-black/50 border border-gray-700 text-white rounded px-3 py-2 text-xs focus:outline-none focus:border-neon font-mono placeholder-gray-600" placeholder="Ask Sentinel Core...">
+          <button id="chat-send" class="absolute right-2 text-neon hover:text-white transition">
+            <i data-lucide="send" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
